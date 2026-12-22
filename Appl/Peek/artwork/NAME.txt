@@ -1,0 +1,2 @@
+Branch sockets
+Explicit connector sockets on a shared memory bus.

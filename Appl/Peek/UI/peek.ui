@@ -1,0 +1,1207 @@
+/*
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Native UI declarations for the main window, menus, live tables,
+ * detail tabs, memory graph, block inspector, and confirmation strings.
+ */
+
+/*
+ * Peek - PC/GEOS system monitor.
+ *
+ * Generic UI resource definitions; compiled with UIC.
+ */
+
+#include "generic.uih"
+#include "extui.uih"
+#include "peekIcons.ui"
+
+/* Native view content draws directly from the bounded memory snapshots. */
+class PeekMemoryGraph = VisContent {
+    default visCompGeoAttrs = customManageChildren;
+}
+class PeekHeaderTable = ExtUITable {
+}
+
+class PeekHeaderTree = ExtUITree {
+}
+
+class PeekSortHeader = GenInteraction {
+}
+
+start AppResource;
+
+/* Native desktop/tool icon selection and fallback text for window titles. */
+PeekApp = GenApplication {
+    moniker = list {
+        PeekTextMoniker,
+        PeekDesktopColorMoniker,
+        PeekDesktopMonoMoniker,
+        PeekTinyColorMoniker,
+        PeekTinyMonoMoniker
+    }
+    children = PeekPrimary;
+    gcnList(MANUFACTURER_ID_GEOWORKS, GAGCNLT_WINDOWS) = PeekPrimary;
+}
+
+visMoniker PeekTextMoniker = "Peek";
+
+end AppResource;
+
+start Interface;
+
+PeekPrimary = GenPrimary {
+    moniker = "Peek";
+    children = PeekFileMenu, PeekOptionsMenu, PeekTabHolder, PeekButtons,
+               PeekInfoDialog, PeekNoticeDialog;
+    hints = {
+        HINT_PRIMARY_NO_FILE_MENU,
+        HINT_SIZE_WINDOW_AS_DESIRED,
+        HINT_ORIENT_CHILDREN_VERTICALLY,
+        HINT_CENTER_CHILDREN_HORIZONTALLY
+    }
+}
+
+/* Explicit native File menu: suppress the automatic File/Exit menu so
+ * this application's own Exit caption and accelerator are not duplicated. */
+PeekFileMenu = GenInteraction {
+    moniker = 'F', "File";
+    visibility = popup;
+    children = PeekExitTrigger;
+}
+
+PeekExitTrigger = GenTrigger {
+    moniker = 'x', "Exit Peek";
+    kbdAccelerator = specificUI F3;
+    action = MSG_META_QUIT, PeekApp;
+}
+
+PeekOptionsMenu = GenInteraction {
+    moniker = 'O', "Options";
+    visibility = popup;
+    children = PeekGraphOrientationChoices, PeekForceQuitSection;
+}
+
+/* Exclusive menu items use the specific UI's native selection marker. */
+PeekGraphOrientationChoices = GenItemGroup ignoreDirty {
+    children = PeekHorizontalGraphOption, PeekVerticalGraphOption;
+    behaviorType = exclusive;
+    selection = 0;
+    numSelections = 1;
+    applyMsg = MSG_PEEK_GRAPH_ORIENTATION;
+    destination = process;
+}
+
+PeekHorizontalGraphOption = GenItem {
+    moniker = 'H', "Horizontal Memory graphs";
+    identifier = 0;
+}
+
+PeekVerticalGraphOption = GenItem {
+    moniker = 'V', "Vertical Memory graphs";
+    identifier = 1;
+}
+
+/* A native menu sub-group draws its separator automatically. */
+PeekForceQuitSection = GenInteraction {
+    visibility = subGroup;
+    children = PeekForceQuitChoices;
+}
+
+PeekForceQuitChoices = GenBooleanGroup ignoreDirty {
+    children = PeekEnableForceQuitOption;
+    selectedBooleans = 0;
+    applyMsg = MSG_PEEK_FORCE_QUIT_OPTION;
+    destination = process;
+}
+
+PeekEnableForceQuitOption = GenBoolean {
+    moniker = 'E', "Enable Force Quit";
+    identifier = 1;
+}
+
+PeekTabHolder = GenInteraction {
+    children = PeekTabs, PeekTableGroup;
+    hints = {
+        HINT_ORIENT_CHILDREN_VERTICALLY,
+        HINT_EXPAND_WIDTH_TO_FIT_PARENT,
+        HINT_EXPAND_HEIGHT_TO_FIT_PARENT,
+        HINT_MINIMIZE_CHILD_SPACING
+    }
+}
+
+PeekTabs = GenItemGroup ignoreDirty {
+    children = PeekApplicationsTab, PeekProcessesTab;
+    behaviorType = exclusive;
+    selection = 0;
+    numSelections = 1;
+    applyMsg = MSG_PEEK_SWITCH_TAB;
+    destination = process;
+    hints = {
+        HINT_ITEM_GROUP_TAB_STYLE,
+        HINT_ITEM_GROUP_DONT_CENTER_TABBED_CHILDREN,
+        HINT_ORIENT_CHILDREN_HORIZONTALLY,
+        HINT_EXPAND_WIDTH_TO_FIT_PARENT,
+        HINT_LEFT_JUSTIFY_CHILDREN
+    }
+}
+
+PeekApplicationsTab = GenItem {
+    moniker = 'A', "Applications";
+    identifier = 0;
+}
+
+PeekProcessesTab = GenItem {
+    moniker = 'P', "Processes";
+    identifier = 1;
+}
+
+PeekTableGroup = GenInteraction {
+    children = PeekTableHeader, PeekList, PeekOverflow, PeekSummaryGlyph;
+    hints = {
+        HINT_ORIENT_CHILDREN_VERTICALLY,
+        HINT_MINIMIZE_CHILD_SPACING,
+        HINT_DRAW_IN_BOX,
+        HINT_EXPAND_WIDTH_TO_FIT_PARENT,
+        HINT_EXPAND_HEIGHT_TO_FIT_PARENT
+    }
+}
+
+/*
+ * Like the native NewDesk names-and-details and GPCMail headers, this
+ * header is a toolbox of adjacent GenTriggers. The UI-thread resize
+ * hook matches their widths to the ExtUI view's actual column widths.
+ */
+PeekTableHeader = PeekSortHeader ignoreDirty {
+    children = PeekSortPID, PeekSortName, PeekSortStatus, PeekSortRAM,
+               PeekSortFixed, PeekSortHandles;
+    hints = {
+        HINT_ORIENT_CHILDREN_HORIZONTALLY,
+        HINT_EXPAND_WIDTH_TO_FIT_PARENT,
+        HINT_LEFT_JUSTIFY_CHILDREN,
+        HINT_DONT_ALLOW_CHILDREN_TO_WRAP,
+        HINT_CUSTOM_CHILD_SPACING { word 0 },
+        HINT_TOOLBOX
+    }
+}
+
+PeekSortPID = GenTrigger ignoreDirty {
+    moniker = PeekSortPIDUp;
+    action = MSG_PEEK_SORT_COLUMN, process;
+    hints = {
+        HINT_FIXED_SIZE {
+            word 48
+            word 0
+        },
+        ATTR_GEN_TRIGGER_ACTION_DATA { word 0 }
+    }
+}
+
+PeekSortName = GenTrigger ignoreDirty {
+    moniker = PeekSortNamePlain;
+    action = MSG_PEEK_SORT_COLUMN, process;
+    hints = {
+        HINT_FIXED_SIZE {
+            word 131
+            word 0
+        },
+        ATTR_GEN_TRIGGER_ACTION_DATA { word 1 }
+    }
+}
+
+PeekSortStatus = GenTrigger ignoreDirty {
+    moniker = PeekSortStatusPlain;
+    action = MSG_PEEK_SORT_COLUMN, process;
+    hints = {
+        HINT_FIXED_SIZE {
+            word 63
+            word 0
+        },
+        ATTR_GEN_TRIGGER_ACTION_DATA { word 2 }
+    }
+}
+
+PeekSortRAM = GenTrigger ignoreDirty {
+    moniker = PeekSortRAMPlain;
+    action = MSG_PEEK_SORT_COLUMN, process;
+    hints = {
+        HINT_FIXED_SIZE {
+            word 79
+            word 0
+        },
+        ATTR_GEN_TRIGGER_ACTION_DATA { word 3 }
+    }
+}
+
+PeekSortFixed = GenTrigger ignoreDirty {
+    moniker = PeekSortFixedPlain;
+    action = MSG_PEEK_SORT_COLUMN, process;
+    hints = {
+        HINT_FIXED_SIZE {
+            word 94
+            word 0
+        },
+        ATTR_GEN_TRIGGER_ACTION_DATA { word 4 }
+    }
+}
+
+PeekSortHandles = GenTrigger ignoreDirty {
+    moniker = PeekSortHandlesPlain;
+    action = MSG_PEEK_SORT_COLUMN, process;
+    hints = {
+        HINT_FIXED_SIZE {
+            word 81
+            word 0
+        },
+        ATTR_GEN_TRIGGER_ACTION_DATA { word 5 }
+    }
+}
+
+/* Native graphics monikers keep the small direction mark portable to
+ * monochrome displays. Only the active sort column uses an arrow. */
+visMoniker PeekSortPIDPlain = "PID";
+visMoniker PeekSortPIDUp = {
+    cachedSize = 29, 14;
+    gstring {
+        GSBeginString
+        GSSetFont FID_BERKELEY, 10, 0
+        GSDrawText 0, 0, <PID>
+        GSFillPolygon 3, RFR_ODD_EVEN
+        Point <22,9>, <25,4>, <28,9>
+        GSEndString
+    }
+}
+visMoniker PeekSortPIDDown = {
+    cachedSize = 29, 14;
+    gstring {
+        GSBeginString
+        GSSetFont FID_BERKELEY, 10, 0
+        GSDrawText 0, 0, <PID>
+        GSFillPolygon 3, RFR_ODD_EVEN
+        Point <22,4>, <25,9>, <28,4>
+        GSEndString
+    }
+}
+visMoniker PeekSortNamePlain = "Name";
+visMoniker PeekSortNameUp = {
+    cachedSize = 45, 14;
+    gstring {
+        GSBeginString
+        GSSetFont FID_BERKELEY, 10, 0
+        GSDrawText 0, 0, <Name>
+        GSFillPolygon 3, RFR_ODD_EVEN
+        Point <38,9>, <41,4>, <44,9>
+        GSEndString
+    }
+}
+visMoniker PeekSortNameDown = {
+    cachedSize = 45, 14;
+    gstring {
+        GSBeginString
+        GSSetFont FID_BERKELEY, 10, 0
+        GSDrawText 0, 0, <Name>
+        GSFillPolygon 3, RFR_ODD_EVEN
+        Point <38,4>, <41,9>, <44,4>
+        GSEndString
+    }
+}
+visMoniker PeekSortStatusPlain = "Status";
+visMoniker PeekSortStatusUp = {
+    cachedSize = 51, 14;
+    gstring {
+        GSBeginString
+        GSSetFont FID_BERKELEY, 10, 0
+        GSDrawText 0, 0, <Status>
+        GSFillPolygon 3, RFR_ODD_EVEN
+        Point <44,9>, <47,4>, <50,9>
+        GSEndString
+    }
+}
+visMoniker PeekSortStatusDown = {
+    cachedSize = 51, 14;
+    gstring {
+        GSBeginString
+        GSSetFont FID_BERKELEY, 10, 0
+        GSDrawText 0, 0, <Status>
+        GSFillPolygon 3, RFR_ODD_EVEN
+        Point <44,4>, <47,9>, <50,4>
+        GSEndString
+    }
+}
+visMoniker PeekSortRAMPlain = "RAM";
+visMoniker PeekSortRAMUp = {
+    cachedSize = 36, 14;
+    gstring {
+        GSBeginString
+        GSSetFont FID_BERKELEY, 10, 0
+        GSDrawText 0, 0, <RAM>
+        GSFillPolygon 3, RFR_ODD_EVEN
+        Point <29,9>, <32,4>, <35,9>
+        GSEndString
+    }
+}
+visMoniker PeekSortRAMDown = {
+    cachedSize = 36, 14;
+    gstring {
+        GSBeginString
+        GSSetFont FID_BERKELEY, 10, 0
+        GSDrawText 0, 0, <RAM>
+        GSFillPolygon 3, RFR_ODD_EVEN
+        Point <29,4>, <32,9>, <35,4>
+        GSEndString
+    }
+}
+visMoniker PeekSortFixedPlain = "Fixed RAM";
+visMoniker PeekSortFixedUp = {
+    cachedSize = 71, 14;
+    gstring {
+        GSBeginString
+        GSSetFont FID_BERKELEY, 10, 0
+        GSDrawText 0, 0, <Fixed RAM>
+        GSFillPolygon 3, RFR_ODD_EVEN
+        Point <64,9>, <67,4>, <70,9>
+        GSEndString
+    }
+}
+visMoniker PeekSortFixedDown = {
+    cachedSize = 71, 14;
+    gstring {
+        GSBeginString
+        GSSetFont FID_BERKELEY, 10, 0
+        GSDrawText 0, 0, <Fixed RAM>
+        GSFillPolygon 3, RFR_ODD_EVEN
+        Point <64,4>, <67,9>, <70,4>
+        GSEndString
+    }
+}
+visMoniker PeekSortHandlesPlain = "Handles";
+visMoniker PeekSortHandlesUp = {
+    cachedSize = 57, 14;
+    gstring {
+        GSBeginString
+        GSSetFont FID_BERKELEY, 10, 0
+        GSDrawText 0, 0, <Handles>
+        GSFillPolygon 3, RFR_ODD_EVEN
+        Point <50,9>, <53,4>, <56,9>
+        GSEndString
+    }
+}
+visMoniker PeekSortHandlesDown = {
+    cachedSize = 57, 14;
+    gstring {
+        GSBeginString
+        GSSetFont FID_BERKELEY, 10, 0
+        GSDrawText 0, 0, <Handles>
+        GSFillPolygon 3, RFR_ODD_EVEN
+        Point <50,4>, <53,9>, <56,4>
+        GSEndString
+    }
+}
+
+/* The detail windows keep their original read-only glyph headers. */
+
+/*
+ * The SDK includes Breadbox's native Extended UI table. Percentage
+ * columns avoid the fixed-pixel calculation bug in the library source.
+ * At 520 pixels ExtUI floors each width then gives the two remaining
+ * pixels to the last column. Match those positions in the header.
+ */
+chunk PeekColumns = data {
+    word EUITCA_LEFT_JUSTIFIED, EUITCW_PERCENT or 10
+    word EUITCA_LEFT_JUSTIFIED, EUITCW_PERCENT or 26
+    word EUITCA_LEFT_JUSTIFIED, EUITCW_PERCENT or 13
+    word EUITCA_LEFT_JUSTIFIED, EUITCW_PERCENT or 16
+    word EUITCA_LEFT_JUSTIFIED, EUITCW_PERCENT or 19
+    word EUITCA_LEFT_JUSTIFIED, EUITCW_PERCENT or 16
+    word 0, 0
+}
+
+PeekList = PeekHeaderTable ignoreDirty {
+    /* Exclusive item groups permit the native custom double press. */
+    behaviorType = exclusive;
+    numItems = 0;
+    numSelections = 0;
+    /* Route apply/query/double press through ExtUI's native callbacks
+     * so the selected row's double press is sent to the process. */
+    applyMsg = MSG_EXTUI_TABLE_APPLY;
+    queryMsg = MSG_EXTUI_TABLE_QUERY_LINE;
+    destination = PeekList;
+    columns = PeekColumns;
+    tableDestination = process;
+    tableApplyMsg = MSG_PEEK_SELECT_ITEM;
+    tableDoublePressMsg = MSG_PEEK_ITEM_DOUBLE_PRESS;
+    tableDrawMsg = MSG_PEEK_QUERY_ITEM;
+    emptyState = 0;
+    hints = {
+        HINT_ITEM_GROUP_SCROLLABLE,
+        HINT_ITEM_GROUP_SHOW_SELECTION_EVEN_WHEN_NOT_FOCUS,
+        HINT_ITEM_GROUP_GRID_LINES {
+            word mask SLGS_HGRID_LINES
+        },
+        HINT_EXPAND_HEIGHT_TO_FIT_PARENT,
+        HINT_EXPAND_WIDTH_TO_FIT_PARENT,
+        HINT_INITIAL_SIZE {
+            SpecWidth <SST_PIXELS, 520>
+            SpecHeight <SST_PIXELS, 128>
+            word 8
+        }
+    }
+}
+
+PeekOverflow = GenGlyph ignoreDirty {
+    moniker = "List limited; some items are not shown.";
+    genStates = default -usable;
+}
+
+/* One shared, stationary summary, outside the scrolling table. Its
+ * native graphics moniker defines fixed positions for all eight values. */
+PeekSummaryGlyph = GenGlyph ignoreDirty {
+    hints = {
+        HINT_CAN_CLIP_MONIKER_WIDTH,
+        HINT_FIXED_SIZE {
+            SpecWidth <SST_PIXELS, 520>
+            SpecHeight <SST_PIXELS, 46>
+        }
+    }
+}
+
+PeekButtons = GenInteraction {
+    children = PeekAskQuitButton, PeekTerminateButton, PeekMoreButton;
+    hints = {
+        HINT_ORIENT_CHILDREN_HORIZONTALLY,
+        HINT_CENTER_CHILDREN_HORIZONTALLY,
+        HINT_CENTER_CHILDREN_VERTICALLY,
+        HINT_DONT_ALLOW_CHILDREN_TO_WRAP,
+        HINT_EXPAND_WIDTH_TO_FIT_PARENT
+    }
+}
+
+PeekAskQuitButton = GenTrigger ignoreDirty {
+    moniker = 'Q', "Quit";
+    genStates = default -enabled;
+    action = MSG_PEEK_ASK_QUIT, process;
+    hints = {
+        HINT_TRIGGER_BRINGS_UP_WINDOW
+    }
+}
+
+PeekTerminateButton = GenTrigger ignoreDirty {
+    moniker = 'c', "Force Quit";
+    genStates = default -enabled, -usable;
+    action = MSG_PEEK_TERMINATE, process;
+    hints = {
+        HINT_TRIGGER_BRINGS_UP_WINDOW
+    }
+}
+
+PeekMoreButton = GenTrigger ignoreDirty {
+    moniker = 'M', "More Information";
+    genStates = default -enabled;
+    action = MSG_PEEK_MORE_INFO, process;
+    hints = {
+        HINT_DEFAULT_DEFAULT_ACTION,
+        HINT_TRIGGER_BRINGS_UP_WINDOW
+    }
+}
+
+/* Notification dialog with a native default OK in an unframed action
+ * group. Its action stops refresh. */
+
+PeekInfoDialog = GenInteraction {
+    moniker = "More Information";
+    visibility = dialog;
+    attributes = default +modal, +notUserInitiatable;
+    type = notification;
+    children = PeekInfoTabs, PeekInfoPages, PeekInfoButtons, PeekBlockInfoDialog;
+    hints = {
+        HINT_ORIENT_CHILDREN_VERTICALLY,
+        HINT_CENTER_CHILDREN_HORIZONTALLY,
+        HINT_KEEP_INITIALLY_ONSCREEN
+    }
+}
+
+/* Native tab-style exclusive item group. Only the selected page is
+ * usable; the process switches the five page groups and refreshes the
+ * selected page. Keeping a minimum page size avoids dialog resizing
+ * just because a different tab is selected. */
+
+PeekInfoTabs = GenItemGroup ignoreDirty {
+    children = PeekInfoGeneralTab, PeekInfoMemoryTab,
+               PeekInfoThreadsTab, PeekInfoDependenciesTab, PeekInfoMapTab;
+    behaviorType = exclusive;
+    selection = 0;
+    numSelections = 1;
+    applyMsg = MSG_PEEK_SWITCH_INFO_TAB;
+    destination = process;
+    hints = {
+        HINT_ITEM_GROUP_TAB_STYLE,
+        HINT_ITEM_GROUP_DONT_CENTER_TABBED_CHILDREN,
+        HINT_ORIENT_CHILDREN_HORIZONTALLY,
+        HINT_EXPAND_WIDTH_TO_FIT_PARENT,
+        HINT_LEFT_JUSTIFY_CHILDREN
+    }
+}
+
+PeekInfoGeneralTab = GenItem {
+    moniker = "Summary";
+    identifier = 0;
+}
+
+PeekInfoMemoryTab = GenItem {
+    moniker = "Memory";
+    identifier = 1;
+}
+
+PeekInfoThreadsTab = GenItem {
+    moniker = "Threads";
+    identifier = 2;
+}
+
+PeekInfoDependenciesTab = GenItem {
+    moniker = "Dependencies";
+    identifier = 3;
+}
+
+PeekInfoMapTab = GenItem {
+    moniker = "Memory Display";
+    identifier = 4;
+}
+
+PeekInfoPages = GenInteraction {
+    children = PeekInfoGeneralPage, PeekInfoMemoryPage,
+               PeekInfoThreadsPage, PeekInfoDependenciesPage, PeekInfoMapPage;
+    hints = {
+        HINT_DRAW_IN_BOX,
+        HINT_ORIENT_CHILDREN_VERTICALLY,
+        HINT_TOP_JUSTIFY_CHILDREN,
+        HINT_LEFT_JUSTIFY_CHILDREN,
+        HINT_EXPAND_WIDTH_TO_FIT_PARENT,
+        HINT_EXPAND_HEIGHT_TO_FIT_PARENT,
+        HINT_MINIMUM_SIZE {
+            SpecWidth <SST_PIXELS, 536>
+            SpecHeight <SST_PIXELS, 282>
+        }
+    }
+}
+
+/* The original four pages use Breadbox's native ExtUITree,
+ * a table subclass with expandable branches, indentation, branch lines
+ * and expander icons. A shared two-column descriptor and header keep
+ * the layout consistent without duplicating data resources. */
+visMoniker PeekDetailHeading = {
+    cachedSize = 520, 18;
+    gstring {
+        GSBeginString
+        GSSetFont FID_BERKELEY, 12, 0
+        GSDrawText 4, 1, <Item>
+        GSDrawText 253, 1, <Value>
+        GSDrawLine 249, 1, 249, 16
+        GSEndString
+    }
+}
+
+chunk PeekDetailColumns = data {
+    word EUITCA_LEFT_JUSTIFIED, EUITCW_PERCENT or 48
+    word EUITCA_LEFT_JUSTIFIED, EUITCW_PERCENT or 52
+    word 0, 0
+}
+
+PeekInfoGeneralPage = GenInteraction {
+    children = PeekInfoGeneralHeader, PeekGeneralTable;
+    hints = {
+        HINT_ORIENT_CHILDREN_VERTICALLY,
+        HINT_TOP_JUSTIFY_CHILDREN,
+        HINT_LEFT_JUSTIFY_CHILDREN,
+        HINT_MINIMIZE_CHILD_SPACING,
+        HINT_EXPAND_WIDTH_TO_FIT_PARENT,
+        HINT_EXPAND_HEIGHT_TO_FIT_PARENT
+    }
+}
+
+PeekInfoGeneralHeader = GenGlyph ignoreDirty {
+    /* Each header owns its runtime moniker; the named template is shared
+     * read-only. The natural geometry must not grow with a resize. */
+    hints = {
+        HINT_EXPAND_WIDTH_TO_FIT_PARENT,
+        HINT_CAN_CLIP_MONIKER_WIDTH,
+        HINT_MINIMUM_SIZE {
+            SpecWidth <SST_PIXELS, 520>
+            SpecHeight <SST_PIXELS, 18>
+        }
+    }
+}
+
+PeekGeneralTable = PeekHeaderTree ignoreDirty {
+    behaviorType = exclusiveNone;
+    numItems = 0;
+    numSelections = 0;
+    /* Direct query callbacks avoid extra GOC forwarding. The tree
+     * still handles the native node attach/detach and indentation. */
+    queryMsg = MSG_PEEK_QUERY_DETAIL;
+    destination = process;
+    columns = PeekDetailColumns;
+    tableDestination = process;
+    tableDrawMsg = MSG_PEEK_QUERY_DETAIL;
+    treeAttachMsg = MSG_PEEK_TREE_ATTACH;
+    treeDetachMsg = MSG_PEEK_TREE_DETACH;
+    treeColumn = 0;
+    treeStep = 16;
+    emptyState = 0;
+    hints = {
+        HINT_ITEM_GROUP_SCROLLABLE,
+        HINT_ITEM_GROUP_SHOW_SELECTION_EVEN_WHEN_NOT_FOCUS,
+        HINT_ITEM_GROUP_GRID_LINES {
+            word mask SLGS_HGRID_LINES
+        },
+        HINT_EXPAND_WIDTH_TO_FIT_PARENT,
+        HINT_EXPAND_HEIGHT_TO_FIT_PARENT,
+        HINT_INITIAL_SIZE {
+            SpecWidth <SST_PIXELS, 520>
+            SpecHeight <SST_PIXELS, 256>
+            word 16
+        }
+    }
+}
+
+PeekInfoMemoryPage = GenInteraction {
+    genStates = default -usable;
+    children = PeekInfoMemoryHeader, PeekMemoryTable;
+    hints = {
+        HINT_ORIENT_CHILDREN_VERTICALLY,
+        HINT_TOP_JUSTIFY_CHILDREN,
+        HINT_LEFT_JUSTIFY_CHILDREN,
+        HINT_MINIMIZE_CHILD_SPACING,
+        HINT_EXPAND_WIDTH_TO_FIT_PARENT,
+        HINT_EXPAND_HEIGHT_TO_FIT_PARENT
+    }
+}
+
+PeekInfoMemoryHeader = GenGlyph ignoreDirty {
+    /* Each header owns its runtime moniker; the named template is shared
+     * read-only. The natural geometry must not grow with a resize. */
+    hints = {
+        HINT_EXPAND_WIDTH_TO_FIT_PARENT,
+        HINT_CAN_CLIP_MONIKER_WIDTH,
+        HINT_MINIMUM_SIZE {
+            SpecWidth <SST_PIXELS, 520>
+            SpecHeight <SST_PIXELS, 18>
+        }
+    }
+}
+
+PeekMemoryTable = PeekHeaderTree ignoreDirty {
+    behaviorType = exclusiveNone;
+    numItems = 0;
+    numSelections = 0;
+    /* Direct query callbacks avoid extra GOC forwarding. The tree
+     * still handles the native node attach/detach and indentation. */
+    queryMsg = MSG_PEEK_QUERY_DETAIL;
+    destination = process;
+    columns = PeekDetailColumns;
+    tableDestination = process;
+    tableDrawMsg = MSG_PEEK_QUERY_DETAIL;
+    treeAttachMsg = MSG_PEEK_TREE_ATTACH;
+    treeDetachMsg = MSG_PEEK_TREE_DETACH;
+    treeColumn = 0;
+    treeStep = 16;
+    emptyState = 0;
+    hints = {
+        HINT_ITEM_GROUP_SCROLLABLE,
+        HINT_ITEM_GROUP_SHOW_SELECTION_EVEN_WHEN_NOT_FOCUS,
+        HINT_ITEM_GROUP_GRID_LINES {
+            word mask SLGS_HGRID_LINES
+        },
+        HINT_EXPAND_WIDTH_TO_FIT_PARENT,
+        HINT_EXPAND_HEIGHT_TO_FIT_PARENT,
+        HINT_INITIAL_SIZE {
+            SpecWidth <SST_PIXELS, 520>
+            SpecHeight <SST_PIXELS, 256>
+            word 16
+        }
+    }
+}
+
+PeekInfoThreadsPage = GenInteraction {
+    genStates = default -usable;
+    children = PeekInfoThreadsHeader, PeekThreadList;
+    hints = {
+        HINT_ORIENT_CHILDREN_VERTICALLY,
+        HINT_TOP_JUSTIFY_CHILDREN,
+        HINT_LEFT_JUSTIFY_CHILDREN,
+        HINT_MINIMIZE_CHILD_SPACING,
+        HINT_EXPAND_WIDTH_TO_FIT_PARENT,
+        HINT_EXPAND_HEIGHT_TO_FIT_PARENT
+    }
+}
+
+PeekInfoThreadsHeader = GenGlyph ignoreDirty {
+    /* Each header owns its runtime moniker; the named template is shared
+     * read-only. The natural geometry must not grow with a resize. */
+    hints = {
+        HINT_EXPAND_WIDTH_TO_FIT_PARENT,
+        HINT_CAN_CLIP_MONIKER_WIDTH,
+        HINT_MINIMUM_SIZE {
+            SpecWidth <SST_PIXELS, 520>
+            SpecHeight <SST_PIXELS, 18>
+        }
+    }
+}
+
+PeekThreadList = PeekHeaderTree ignoreDirty {
+    behaviorType = exclusiveNone;
+    numItems = 0;
+    numSelections = 0;
+    /* Direct query callbacks avoid extra GOC forwarding. The tree
+     * still handles the native node attach/detach and indentation. */
+    queryMsg = MSG_PEEK_QUERY_DETAIL;
+    destination = process;
+    columns = PeekDetailColumns;
+    tableDestination = process;
+    tableDrawMsg = MSG_PEEK_QUERY_DETAIL;
+    treeAttachMsg = MSG_PEEK_TREE_ATTACH;
+    treeDetachMsg = MSG_PEEK_TREE_DETACH;
+    treeColumn = 0;
+    treeStep = 16;
+    emptyState = 0;
+    hints = {
+        HINT_ITEM_GROUP_SCROLLABLE,
+        HINT_ITEM_GROUP_SHOW_SELECTION_EVEN_WHEN_NOT_FOCUS,
+        HINT_ITEM_GROUP_GRID_LINES {
+            word mask SLGS_HGRID_LINES
+        },
+        HINT_EXPAND_WIDTH_TO_FIT_PARENT,
+        HINT_EXPAND_HEIGHT_TO_FIT_PARENT,
+        HINT_INITIAL_SIZE {
+            SpecWidth <SST_PIXELS, 520>
+            SpecHeight <SST_PIXELS, 256>
+            word 16
+        }
+    }
+}
+
+PeekInfoDependenciesPage = GenInteraction {
+    genStates = default -usable;
+    children = PeekInfoDependenciesHeader, PeekDependencyList;
+    hints = {
+        HINT_ORIENT_CHILDREN_VERTICALLY,
+        HINT_TOP_JUSTIFY_CHILDREN,
+        HINT_LEFT_JUSTIFY_CHILDREN,
+        HINT_MINIMIZE_CHILD_SPACING,
+        HINT_EXPAND_WIDTH_TO_FIT_PARENT,
+        HINT_EXPAND_HEIGHT_TO_FIT_PARENT
+    }
+}
+
+PeekInfoDependenciesHeader = GenGlyph ignoreDirty {
+    /* Each header owns its runtime moniker; the named template is shared
+     * read-only. The natural geometry must not grow with a resize. */
+    hints = {
+        HINT_EXPAND_WIDTH_TO_FIT_PARENT,
+        HINT_CAN_CLIP_MONIKER_WIDTH,
+        HINT_MINIMUM_SIZE {
+            SpecWidth <SST_PIXELS, 520>
+            SpecHeight <SST_PIXELS, 18>
+        }
+    }
+}
+
+PeekDependencyList = PeekHeaderTree ignoreDirty {
+    behaviorType = exclusiveNone;
+    numItems = 0;
+    numSelections = 0;
+    /* Direct query callbacks avoid extra GOC forwarding. The tree
+     * still handles the native node attach/detach and indentation. */
+    queryMsg = MSG_PEEK_QUERY_DETAIL;
+    destination = process;
+    columns = PeekDetailColumns;
+    tableDestination = process;
+    tableDrawMsg = MSG_PEEK_QUERY_DETAIL;
+    treeAttachMsg = MSG_PEEK_TREE_ATTACH;
+    treeDetachMsg = MSG_PEEK_TREE_DETACH;
+    treeColumn = 0;
+    treeStep = 16;
+    emptyState = 0;
+    hints = {
+        HINT_ITEM_GROUP_SCROLLABLE,
+        HINT_ITEM_GROUP_SHOW_SELECTION_EVEN_WHEN_NOT_FOCUS,
+        HINT_ITEM_GROUP_GRID_LINES {
+            word mask SLGS_HGRID_LINES
+        },
+        HINT_EXPAND_WIDTH_TO_FIT_PARENT,
+        HINT_EXPAND_HEIGHT_TO_FIT_PARENT,
+        HINT_INITIAL_SIZE {
+            SpecWidth <SST_PIXELS, 520>
+            SpecHeight <SST_PIXELS, 256>
+            word 16
+        }
+    }
+}
+
+/* Memory lanes: one stable handle per row, with its ID drawn in the
+ * current tier. Native scrolling avoids allocating a visual object per
+ * block. The page fits the same minimum dimensions as the detail trees. */
+PeekInfoMapPage = GenInteraction {
+    genStates = default -usable;
+    children = PeekMapTableGroup, PeekMapGraphGroup,
+               PeekMapStatus, PeekMapViewOptions;
+    hints = {
+        HINT_ORIENT_CHILDREN_VERTICALLY,
+        HINT_TOP_JUSTIFY_CHILDREN,
+        HINT_LEFT_JUSTIFY_CHILDREN,
+        HINT_MINIMIZE_CHILD_SPACING,
+        HINT_EXPAND_WIDTH_TO_FIT_PARENT,
+        HINT_EXPAND_HEIGHT_TO_FIT_PARENT
+    }
+}
+
+/* The two views share the enclosing page, status, and choice group.
+ * Only the selected view group is usable. Native list and GenView
+ * scrolling retain their own state while not selected. */
+PeekMapTableGroup = GenInteraction ignoreDirty {
+    children = PeekMapHeader, PeekMapList, PeekMapLegend;
+    hints = {
+        HINT_ORIENT_CHILDREN_VERTICALLY,
+        HINT_TOP_JUSTIFY_CHILDREN,
+        HINT_LEFT_JUSTIFY_CHILDREN,
+        HINT_MINIMIZE_CHILD_SPACING,
+        HINT_EXPAND_WIDTH_TO_FIT_PARENT,
+        HINT_EXPAND_HEIGHT_TO_FIT_PARENT
+    }
+}
+
+PeekMapGraphGroup = GenInteraction ignoreDirty {
+    genStates = default -usable;
+    children = PeekMapGraphView, PeekMapGraphLegend;
+    hints = {
+        HINT_ORIENT_CHILDREN_VERTICALLY,
+        HINT_TOP_JUSTIFY_CHILDREN,
+        HINT_LEFT_JUSTIFY_CHILDREN,
+        HINT_EXPAND_WIDTH_TO_FIT_PARENT,
+        HINT_EXPAND_HEIGHT_TO_FIT_PARENT
+    }
+}
+
+PeekMapGraphView = GenView ignoreDirty {
+    output = PeekMapGraphContent;
+    horizAttributes = scrollable;
+    vertAttributes = scrollable;
+    docRight = 496;
+    docBottom = 240;
+    backColorR = C_WHITE;
+    hints = {
+        HINT_VIEW_REMOVE_SCROLLERS_WHEN_NOT_SCROLLABLE,
+        HINT_EXPAND_WIDTH_TO_FIT_PARENT,
+        HINT_EXPAND_HEIGHT_TO_FIT_PARENT,
+        HINT_INITIAL_SIZE {
+            SpecWidth <SST_PIXELS, 520>
+            SpecHeight <SST_PIXELS, 240>
+        }
+    }
+}
+
+PeekMapGraphLegend = GenGlyph {
+    moniker = "B=bytes K=approx. KB ! Fixed; double outline=moved; stripe=old tier.";
+}
+
+PeekMapViewOptions = GenItemGroup ignoreDirty {
+    children = PeekMapTableOption, PeekMapGraphOption;
+    behaviorType = exclusive;
+    selection = 0;
+    numSelections = 1;
+    destination = process;
+    applyMsg = MSG_PEEK_SWITCH_MAP_VIEW;
+    hints = {
+        HINT_ITEM_GROUP_RADIO_BUTTON_STYLE,
+        HINT_ORIENT_CHILDREN_HORIZONTALLY,
+        HINT_CENTER_CHILDREN_HORIZONTALLY,
+        HINT_DONT_ALLOW_CHILDREN_TO_WRAP,
+        HINT_EXPAND_WIDTH_TO_FIT_PARENT
+    }
+}
+
+PeekMapTableOption = GenItem {
+    moniker = "Table view";
+    identifier = 0;
+}
+
+PeekMapGraphOption = GenItem {
+    moniker = "Graph view";
+    identifier = 1;
+}
+
+PeekMapHeader = GenGlyph ignoreDirty {
+    /* Each header owns its runtime moniker; the named template is shared
+     * read-only. The natural geometry must not grow with a resize. */
+    hints = {
+        HINT_EXPAND_WIDTH_TO_FIT_PARENT,
+        HINT_CAN_CLIP_MONIKER_WIDTH,
+        HINT_MINIMUM_SIZE {
+            SpecWidth <SST_PIXELS, 520>
+            SpecHeight <SST_PIXELS, 18>
+        }
+    }
+}
+
+visMoniker PeekMapHeading = {
+    cachedSize = 520, 18;
+    gstring {
+        GSBeginString
+        GSSetFont FID_BERKELEY, 12, 0
+        GSDrawText 4, 1, <ID>
+        GSDrawText 50, 1, <KB>
+        GSDrawText 102, 1, <Conv.>
+        GSDrawText 159, 1, <Upper>
+        GSDrawText 216, 1, <EMS>
+        GSDrawText 268, 1, <XMS/Ext>
+        GSDrawText 340, 1, <Disk>
+        GSDrawText 397, 1, <Other>
+        GSDrawText 454, 1, <Discard>
+        GSDrawLine 46, 1, 46, 16
+        GSDrawLine 98, 1, 98, 16
+        GSDrawLine 155, 1, 155, 16
+        GSDrawLine 212, 1, 212, 16
+        GSDrawLine 264, 1, 264, 16
+        GSDrawLine 336, 1, 336, 16
+        GSDrawLine 393, 1, 393, 16
+        GSDrawLine 450, 1, 450, 16
+        GSEndString
+    }
+}
+
+/* Percent widths at 520px; header follows the same integer-floor
+ * widths, with the final column receiving the remaining pixels. */
+chunk PeekMapColumns = data {
+    word EUITCA_LEFT_JUSTIFIED, EUITCW_PERCENT or 9
+    word EUITCA_LEFT_JUSTIFIED, EUITCW_PERCENT or 10
+    word EUITCA_LEFT_JUSTIFIED, EUITCW_PERCENT or 11
+    word EUITCA_LEFT_JUSTIFIED, EUITCW_PERCENT or 11
+    word EUITCA_LEFT_JUSTIFIED, EUITCW_PERCENT or 10
+    word EUITCA_LEFT_JUSTIFIED, EUITCW_PERCENT or 14
+    word EUITCA_LEFT_JUSTIFIED, EUITCW_PERCENT or 11
+    word EUITCA_LEFT_JUSTIFIED, EUITCW_PERCENT or 11
+    word EUITCA_LEFT_JUSTIFIED, EUITCW_PERCENT or 13
+    word 0, 0
+}
+
+PeekMapList = PeekHeaderTable ignoreDirty {
+    behaviorType = exclusive;
+    numItems = 0;
+    numSelections = 0;
+    /* The specific UI sends ExtUI's custom double-press message to
+     * the generic destination. Route it through the ExtUITable itself,
+     * which forwards apply/query/double-press to tableDestination. */
+    applyMsg = MSG_EXTUI_TABLE_APPLY;
+    queryMsg = MSG_EXTUI_TABLE_QUERY_LINE;
+    destination = PeekMapList;
+    columns = PeekMapColumns;
+    tableDestination = process;
+    tableApplyMsg = MSG_PEEK_SELECT_BLOCK;
+    /* ExtUI reinstalls its custom double-press path whenever this list
+     * is built again after switching tabs or views. */
+    tableDoublePressMsg = MSG_PEEK_BLOCK_DOUBLE_PRESS;
+    tableDrawMsg = MSG_PEEK_QUERY_MAP;
+    emptyState = 0;
+    hints = {
+        HINT_ITEM_GROUP_SCROLLABLE,
+        HINT_ITEM_GROUP_SHOW_SELECTION_EVEN_WHEN_NOT_FOCUS,
+        HINT_ITEM_GROUP_GRID_LINES {
+            word mask SLGS_HGRID_LINES
+        },
+        HINT_EXPAND_WIDTH_TO_FIT_PARENT,
+        HINT_EXPAND_HEIGHT_TO_FIT_PARENT,
+        HINT_INITIAL_SIZE {
+            SpecWidth <SST_PIXELS, 520>
+            SpecHeight <SST_PIXELS, 208>
+            word 13
+        }
+    }
+}
+
+PeekMapLegend = GenGlyph {
+    moniker = "[ID] Current   -->/<-- Previous   *ID Relocated   ! Fixed";
+}
+
+PeekMapStatus = GenGlyph ignoreDirty {
+    moniker = "0 of 0 blocks   Other = unknown; Discard = nonresident";
+}
+
+/* Native action row. The process makes More Information usable only
+ * within Memory Display and enables it after resolving a selected ID. */
+PeekInfoButtons = GenInteraction {
+    children = PeekBlockMoreInfo, PeekInfoOK;
+    hints = {
+        HINT_ORIENT_CHILDREN_HORIZONTALLY,
+        HINT_CENTER_CHILDREN_HORIZONTALLY,
+        HINT_CENTER_CHILDREN_VERTICALLY,
+        HINT_DONT_ALLOW_CHILDREN_TO_WRAP,
+        HINT_EXPAND_WIDTH_TO_FIT_PARENT
+    }
+}
+
+PeekBlockMoreInfo = GenTrigger ignoreDirty {
+    moniker = "More Information";
+    genStates = default -enabled, -usable;
+    action = MSG_PEEK_BLOCK_MORE_INFO, process;
+    hints = {
+        HINT_TRIGGER_BRINGS_UP_WINDOW
+    }
+}
+
+PeekInfoOK = GenTrigger {
+    moniker = "OK";
+    action = MSG_PEEK_CLOSE_INFO, process;
+    hints = {
+        HINT_DEFAULT_DEFAULT_ACTION,
+        ATTR_GEN_TRIGGER_INTERACTION_COMMAND {
+            word IC_OK
+        }
+    }
+}
+
+/* The per-block inspector belongs to the existing modal information
+ * window. It uses the same native ExtUI renderer as the read-only
+ * property tables above. A fixed initial row count keeps the inspector
+ * usable on native VGA, with all remaining information scrollable. */
+PeekBlockInfoDialog = GenInteraction ignoreDirty {
+    moniker = "Memory Block Information";
+    visibility = dialog;
+    attributes = default +modal, +notUserInitiatable;
+    type = notification;
+    children = PeekBlockInfoBody, PeekBlockInfoOK;
+    hints = {
+        HINT_ORIENT_CHILDREN_VERTICALLY,
+        HINT_CENTER_CHILDREN_HORIZONTALLY,
+        HINT_KEEP_INITIALLY_ONSCREEN
+    }
+}
+
+PeekBlockInfoBody = GenInteraction {
+    children = PeekBlockInfoHeader, PeekBlockInfoList;
+    hints = {
+        HINT_ORIENT_CHILDREN_VERTICALLY,
+        HINT_TOP_JUSTIFY_CHILDREN,
+        HINT_LEFT_JUSTIFY_CHILDREN,
+        HINT_MINIMIZE_CHILD_SPACING,
+        HINT_EXPAND_WIDTH_TO_FIT_PARENT,
+        HINT_EXPAND_HEIGHT_TO_FIT_PARENT
+    }
+}
+
+PeekBlockInfoHeader = GenGlyph ignoreDirty {
+    /* Each header owns its runtime moniker; the named template is shared
+     * read-only. The natural geometry must not grow with a resize. */
+    hints = {
+        HINT_EXPAND_WIDTH_TO_FIT_PARENT,
+        HINT_CAN_CLIP_MONIKER_WIDTH,
+        HINT_MINIMUM_SIZE {
+            SpecWidth <SST_PIXELS, 520>
+            SpecHeight <SST_PIXELS, 18>
+        }
+    }
+}
+
+PeekBlockInfoList = PeekHeaderTable ignoreDirty {
+    behaviorType = exclusiveNone;
+    /* MSG_SPEC_BUILD initializes the native list from ExtUI's own
+     * line count. Set it for every build, not just the GenDynamicList. */
+    lines = 27;
+    numItems = 27;
+    numSelections = 0;
+    queryMsg = MSG_PEEK_QUERY_BLOCK_INFO;
+    destination = process;
+    columns = PeekDetailColumns;
+    tableDestination = process;
+    tableDrawMsg = MSG_PEEK_QUERY_BLOCK_INFO;
+    emptyState = 0;
+    hints = {
+        HINT_ITEM_GROUP_SCROLLABLE,
+        HINT_ITEM_GROUP_GRID_LINES {
+            word mask SLGS_HGRID_LINES
+        },
+        HINT_EXPAND_WIDTH_TO_FIT_PARENT,
+        HINT_EXPAND_HEIGHT_TO_FIT_PARENT,
+        HINT_INITIAL_SIZE {
+            SpecWidth <SST_PIXELS, 520>
+            SpecHeight <SST_PIXELS, 272>
+            word 17
+        }
+    }
+}
+
+PeekBlockInfoOK = GenTrigger {
+    moniker = "OK";
+    action = MSG_PEEK_CLOSE_BLOCK_INFO, process;
+    hints = {
+        HINT_DEFAULT_DEFAULT_ACTION,
+        ATTR_GEN_TRIGGER_INTERACTION_COMMAND {
+            word IC_OK
+        }
+    }
+}
+
+PeekNoticeDialog = GenInteraction {
+    moniker = "Peek";
+    visibility = dialog;
+    type = notification;
+    attributes = default +notUserInitiatable;
+    children = PeekNoticeText;
+    hints = {
+        HINT_KEEP_INITIALLY_ONSCREEN
+    }
+}
+
+PeekNoticeText = GenText {
+    genAttributes = readOnly;
+    text = "The selected application is no longer available or cannot be closed.";
+    hints = {
+        ATTR_GEN_TEXT_NEVER_MAKE_SCROLLABLE,
+        HINT_FIXED_SIZE {
+            SpecWidth <SST_PIXELS, 230>
+            SpecHeight <>
+        }
+    }
+}
+
+end Interface;
+
+/* Run the visual content on Peek's process thread, not the specific
+ * UI thread. The matching .gp resource is declared object. */
+start GraphContent;
+
+PeekMapGraphContent = PeekMemoryGraph ignoreDirty {
+    view = PeekMapGraphView;
+    left = 0;
+    top = 0;
+    right = 496;
+    bottom = 240;
+    contentAttrs = default +viewDocBoundsSetManually;
+}
+
+end GraphContent;
+
+
+/* The platform creates, displays and destroys the native question
+ * dialog using UserStandardDialog; only the content and custom reply
+ * monikers are application resources.
+ */
+start PeekDialogStrings, data;
+
+chunk PeekEndQuestion = "Ask the process named "
+    "\\\"\\1\\\" to quit?\\\r\\\r"
+    "Peek will request a normal application close. "
+    "Save any open documents before proceeding.";
+
+chunk PeekTerminateQuestion = "Are you sure you wish to force quit the process named "
+    "\\\"\\1\\\"?\\\r\\\r"
+    "Force quitting may cause data loss or system instability. "
+    "GEOS will attempt to detach it and release its resources. "
+    "A frozen process may not respond.";
+
+chunk PeekEnableForceQuitWarning = "Force quitting an application or process "
+    "may cause data loss or system instability. Only use Force Quit "
+    "when a normal quit is not possible. Enable Force Quit?";
+
+visMoniker PeekEndCancelMoniker = 'C', "Cancel";
+visMoniker PeekEndOKMoniker = 'O', "OK";
+
+end PeekDialogStrings;
