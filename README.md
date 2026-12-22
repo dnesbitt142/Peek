@@ -1,8 +1,3 @@
----
-title: Peek — PC/GEOS System Monitor
-description: A lightweight, native system monitor for PC/GEOS Ensemble.
----
-
 # Peek
 
 **A process monitor for PC/GEOS Ensemble.**
