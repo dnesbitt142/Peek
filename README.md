@@ -67,6 +67,16 @@ pmake full
 
 The build produces the normal and error-checking geodes. The full source checkout is required for the internal GEOS definitions used by Peek.
 
+## German version
+
+A German translation of Peek 0.10.6.1 lives in `Appl/Peek-DE` (with
+`Installed/Appl/Peek-DE`), next to the unchanged English sources. All
+user-visible texts are translated, with real umlauts and German hotkeys;
+there are no functional changes, and the geode name and token are the
+same, so only one Peek build may be installed in `WORLD` at a time.
+See [README-DE.md](README-DE.md) for building and installation notes
+in German.
+
 ## Licence
 
 Peek's source code and test tools are released under the [Apache License, Version 2.0](Appl/Peek/LICENSE). External PC/GEOS components, SDK tools and libraries remain subject to their respective licences.

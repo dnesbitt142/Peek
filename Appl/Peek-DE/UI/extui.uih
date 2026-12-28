@@ -1,0 +1,46 @@
+/*
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Peek-authored UIC declarations for the external ExtUI table/tree ABI.
+ * The external GEOS and ExtUI SDK/runtime retain their own licences.
+ */
+
+/* UIC class binding for the existing ExtUI library's table and tree widgets.
+ * Inherited fields follow generic.uih; new fields are in the exact
+ * ABI order of CInclude/ExtUI/{Table,Tree}.goh.
+ */
+class ExtUITable = GenDynamicList {
+    tableAttrs = wordComp : 0;
+    columns = nptrComp : null;
+    lines = wordComp : 0;
+    tableDestination = optrComp : null;
+    tableApplyMsg = wordComp : 0;
+    tableDoublePressMsg = wordComp : 0;
+    tableDrawMsg = wordComp : 0;
+    tableInfoMsg = wordComp : 0;
+    fontID = wordComp : 0;
+    fontSize = dwordComp : 0;
+    lineHeight = wordComp : 0;
+    static wordComp : 0;  /* transient GString handle */
+    static wordComp : 0;  /* transient GString LMem handle */
+    static wordComp : 0;  /* transient GString chunk */
+    static wordComp : 0;  /* transient item */
+    static wordComp : 0;  /* transient width */
+    static wordComp : 0;  /* transient height */
+    static wordComp : 0;  /* current view width */
+    emptyState = wordComp : 0;
+    emptyStateText = nptrComp : null;
+}
+
+class ExtUITree = ExtUITable {
+    treeAttrs = wordComp : 0;
+    static dwordComp : 0; /* internal root */
+    static dwordComp : 0; /* internal cache */
+    static wordComp : 0;  /* VM row-cache handle */
+    treeColumn = wordComp : 0;
+    treeAttachMsg = wordComp : 0;
+    treeDetachMsg = wordComp : 0;
+    static wordComp : 0;  /* transient display level */
+    treeStep = byteComp : 16;
+}

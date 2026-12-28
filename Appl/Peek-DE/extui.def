@@ -1,0 +1,127 @@
+;
+; SPDX-License-Identifier: Apache-2.0
+;
+; Peek-authored ESP declarations for the native ExtUI table/tree ABI.
+; The external GEOS and ExtUI SDK/runtime retain their own licences.
+
+; ESP bindings for the shipped Extended UI Library table and tree classes.
+; ABI follows CInclude/ExtUI/{Table,Tree}.goh and shipped extui.sym.
+; The public GEOS SDK currently ships this library as extui.geo, but does
+; not include an assembler .def or UIC .uih for these GOC class bindings.
+
+SetDef _PEEK_EXTUI_DEF
+StartLibrary extui
+
+ExtUITableClass class GenDynamicListClass
+
+MSG_EXTUI_TABLE_DRAW_FIELD_TEXT message
+MSG_EXTUI_TABLE_DRAW_FIELD_BITMAP_TEXT message
+MSG_EXTUI_TABLE_QUERY_LINE message
+MSG_EXTUI_TABLE_INITIALIZE message
+MSG_EXTUI_TABLE_RECALC message
+MSG_EXTUI_TABLE_DRAW_FIELD message
+MSG_EXTUI_TABLE_GET_FIELD_BOUNDS message
+MSG_EXTUI_TABLE_ADD_LINES message
+MSG_EXTUI_TABLE_REMOVE_LINES message
+MSG_EXTUI_TABLE_SET_EMPTY_STATE message
+MSG_EXTUI_TABLE_LINE_START_SELECT message
+MSG_EXTUI_TABLE_LINE_SET_IDENTIFIER message
+MSG_EXTUI_TABLE_APPLY message
+MSG_EXTUI_TABLE_DOUBLE_PRESS message
+MSG_EXTUI_TABLE_UPDATE_LINE message
+MSG_EXTUI_TABLE_SET_COLUMN_WIDTH message
+
+    EUITI_attrs             word 0
+    EUITI_columnDesc        lptr 0
+    EUITI_lines             word 0
+    EUITI_destination       optr 0
+    EUITI_applyMsg          word 0
+    EUITI_doublePressMsg    word 0
+    EUITI_drawMsg           word 0
+    EUITI_infoMsg           word 0
+    EUITI_fontID            word 0
+    EUITI_fontSize          dword 0
+    EUITI_lineHeight        word 0
+    EUITI_tempGString       word 0
+    EUITI_tempMem           word 0
+    EUITI_tempChunk         word 0
+    EUITI_tempItem          word 0
+    EUITI_tempWidth         word 0
+    EUITI_tempHeight        word 0
+    EUITI_viewWidth         word 0
+    EUITI_emptyState        word -1
+    EUITI_emptyStateText    lptr 0
+ExtUITableClass endc
+
+; Native tree extends table with an internal VM-backed row cache.
+ExtUITreeClass class ExtUITableClass
+
+MSG_EXTUI_TREE_INIT_LINE message
+MSG_EXTUI_TREE_ATTACH_NODE message
+MSG_EXTUI_TREE_DETACH_NODE message
+MSG_EXTUI_TREE_NODE_ATTACHED message
+MSG_EXTUI_TREE_OPEN_NODE message
+MSG_EXTUI_TREE_CLOSE_NODE message
+MSG_EXTUI_TREE_FIND_NODE message
+MSG_EXTUI_TREE_COUNT_SUB_ITEMS message
+MSG_EXTUI_TREE_GET_ITEM_CACHE message
+MSG_EXTUI_TREE_GET_LINE_ATTRS message
+MSG_EXTUI_TREE_INITIALIZE message
+MSG_EXTUI_TREE_TOOGLE_NODE message
+MSG_EXTUI_TREE_SET_NODE_LINE message
+MSG_EXTUI_TREE_ADD_ITEMS message
+MSG_EXTUI_TREE_REMOVE_ITEMS message
+MSG_EXTUI_TREE_UPDATE_NODE message
+MSG_EXTUI_TREE_FINALIZE_DETACH message
+
+    EUITRI_attrs        word 0
+    EUITRI_treeRoot     dword 0
+    EUITRI_treeCache    dword 0
+    EUITRI_cacheArray   word 0
+    EUITRI_treeColumn   word 0
+    EUITRI_attachMsg    word 0
+    EUITRI_detachMsg    word 0
+    EUITRI_tempLevel    word 0
+    EUITRI_treeStep     byte 16
+ExtUITreeClass endc
+
+EndLibrary extui
+
+EUITCW_PERCENT equ 8000h
+EUITCA_LEFT_JUSTIFIED equ 1
+EUITCA_RIGHT_JUSTIFIED equ 2
+EUITRA_DISCARD_SUB_LEVEL equ 1
+EUITAF_ACTIVE_OPEN equ 1
+
+; Pascal C-parameter message stack frames (last declared parameter
+; at the lowest stack address), per Kernel/Object/objectClass.asm.
+; Each far pointer/optr retains its low-word/high-word ordering.
+ExtUITableBoundsParams struct
+    EUTBP_bounds fptr
+    EUTBP_count word
+    EUTBP_column word
+    EUTBP_item dword ; optr parameter as defined by library; low is item index
+ExtUITableBoundsParams ends
+
+ExtUITableDrawTextParams struct
+    EUTDTP_attrs word
+    EUTDTP_final word
+    EUTDTP_text fptr
+    EUTDTP_bounds fptr
+    EUTDTP_column word
+    EUTDTP_item word
+    EUTDTP_list optr
+ExtUITableDrawTextParams ends
+
+.assert MSG_EXTUI_TABLE_DRAW_FIELD_TEXT eq 6c00h
+.assert MSG_EXTUI_TABLE_GET_FIELD_BOUNDS eq 6c06h
+.assert size ExtUITableInstance eq 78
+.assert size ExtUITableBoundsParams eq 12
+.assert size ExtUITableDrawTextParams eq 20
+
+
+; Verified against the symbols from the SDK's shipped extui.geo.
+.assert MSG_EXTUI_TREE_INIT_LINE eq 6e00h
+.assert MSG_EXTUI_TREE_GET_LINE_ATTRS eq 6e09h
+.assert MSG_EXTUI_TREE_FINALIZE_DETACH eq 6e10h
+.assert size ExtUITreeInstance eq 99
